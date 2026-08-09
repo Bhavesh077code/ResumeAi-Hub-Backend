@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node app.js",
-    "dev": "nodemon app.js"
+    "dev": "nodemon app.js",
+    "start": "node server.js",
+    "postinstall": "npx puppeteer browsers install chrome"
   },
   "keywords": [],
   "author": "Bhavesh Yadav",
@@ -22,13 +23,13 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.5.2",
+    "html-pdf": "^3.0.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.4.1",
     "multer": "^2.1.1",
     "multer-storage-cloudinary": "^4.0.0",
     "openai": "^6.34.0",
     "pdfkit": "^0.18.0",
-    "puppeteer": "^24.42.0",
     "rate-limit-redis": "^5.0.0",
     "redis": "^6.1.0",
     "slugify": "^1.6.9"
