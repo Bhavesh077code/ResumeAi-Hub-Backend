@@ -12,7 +12,7 @@ import { authMiddleware } from "../../middleware/authMiddleware.js";
 import { deleteResume } from "../../controller/resumeBuilderController/deleteResumeController.js";
 
 
-import { updateResume } from "../../controller/resumeBuilderController/updateResumecontroller.js";
+import { updateResume } from "../../controller/resumeBuilderController/updateResumeController.js";
 import { getResumeById } from "../../controller/resumeBuilderController/getResumeIdController.js";
 
 const router = express.Router();
