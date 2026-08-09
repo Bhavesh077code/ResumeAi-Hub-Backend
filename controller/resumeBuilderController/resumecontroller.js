@@ -636,6 +636,13 @@ export const createResume = async (req, res) => {
     // FINAL ERROR HANDLER
     // =====================================================
 
+  console.error("=================================");
+  console.error("CREATE RESUME ERROR");
+  console.error("MESSAGE:", error.message);
+  console.error("NAME:", error.name);
+  console.error("STACK:", error.stack);
+  console.error("=================================");
+
     console.error("CREATE RESUME ERROR:", error);
 
     return res.status(500).json({

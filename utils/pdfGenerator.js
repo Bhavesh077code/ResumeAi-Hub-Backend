@@ -1,4 +1,4 @@
-/*
+
 import puppeteer from "puppeteer";
 import cloudinary from "../config/cloudinary.js";
 
@@ -96,9 +96,9 @@ export const generatePDF = async (html) => {
   }
 };
 
-*/
 
 
+/*
 // utils/pdfGenerator.js
 import pdf from 'html-pdf';
 import cloudinary from "../config/cloudinary.js";
@@ -151,3 +151,5 @@ export const generatePDF = (html) => {
     });
   });
 };
+
+*/
