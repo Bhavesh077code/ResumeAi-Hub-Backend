@@ -1,3 +1,184 @@
+
+import puppeteer from "puppeteer";
+import cloudinary from "../config/cloudinary.js";
+
+export const generatePDF = async (html) => {
+  let browser;
+
+  try {
+    console.log("🔄 Starting PDF generation with Puppeteer...");
+
+    // ✅ Chrome ka path automatically dhundho - executablePath MAT do
+    browser = await puppeteer.launch({
+      headless: "new",
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-accelerated-2d-canvas",
+        "--disable-gpu",
+        "--no-first-run",
+        "--no-zygote",
+        "--single-process",
+      ],
+      timeout: 60000,
+    });
+
+    const page = await browser.newPage();
+
+    await page.setViewport({
+      width: 1200,
+      height: 800,
+      deviceScaleFactor: 1,
+    });
+
+    console.log("📄 Setting HTML content...");
+    await page.setContent(html, {
+      waitUntil: "networkidle0",
+      timeout: 30000,
+    });
+
+    // Fonts ke liye wait
+    await page.evaluateHandle("document.fonts.ready");
+
+    // Images ke liye wait
+    await page.evaluate(() => {
+      return Promise.all(
+        Array.from(document.images)
+          .filter((img) => !img.complete)
+          .map(
+            (img) =>
+              new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+              })
+          )
+      );
+    });
+
+    console.log("📄 Generating PDF...");
+    const pdfBuffer = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      margin: {
+        top: "20px",
+        bottom: "20px",
+        left: "20px",
+        right: "20px",
+      },
+      timeout: 30000,
+    });
+
+    console.log(`✅ PDF generated (${pdfBuffer.length} bytes)`);
+
+    await browser.close();
+    browser = null;
+
+    // Cloudinary Upload
+    console.log("📤 Uploading to Cloudinary...");
+    const result = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: "resume",
+          resource_type: "auto",
+          public_id: `resume-${Date.now()}`,
+          format: "pdf",
+        },
+        (error, result) => {
+          if (error) {
+            console.error("❌ Cloudinary upload error:", error);
+            reject(error);
+          } else {
+            console.log("✅ Cloudinary upload success");
+            resolve(result);
+          }
+        }
+      );
+
+      uploadStream.end(pdfBuffer);
+    });
+
+    console.log("✅ PDF uploaded:", result.secure_url);
+    return result.secure_url;
+  } catch (error) {
+    if (browser) {
+      try {
+        await browser.close();
+      } catch (e) {
+        console.error("Error closing browser:", e);
+      }
+    }
+
+    console.error("❌ PDF GENERATION ERROR:", error);
+    throw new Error(`PDF generation failed: ${error.message}`);
+  }
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /*
 import puppeteer from "puppeteer";
 import cloudinary from "../config/cloudinary.js";
@@ -408,127 +589,6 @@ export const generatePDF = (html) => {
 
 
 */
-
-
-
-
-
-// utils/pdfGenerator.js
-import puppeteer from 'puppeteer';
-import cloudinary from "../config/cloudinary.js";
-
-export const generatePDF = async (html) => {
-  let browser;
-
-  try {
-    console.log('🔄 Starting PDF generation with Puppeteer...');
-
-    // ✅ Chrome ka path automatically dhundho
-    const browser = await puppeteer.launch({
-      headless: "new",
-      timeout: 60000,
-    });
-
-    const page = await browser.newPage();
-
-    await page.setViewport({ width: 1200, height: 800, deviceScaleFactor: 1 });
-
-    console.log('📄 Setting HTML content...');
-    await page.setContent(html, {
-      waitUntil: "networkidle0",
-      timeout: 30000,
-    });
-
-    await page.evaluateHandle('document.fonts.ready');
-
-    // Images ke liye wait
-    await page.evaluate(() => {
-      return Promise.all(
-        Array.from(document.images)
-          .filter(img => !img.complete)
-          .map(img => new Promise(resolve => {
-            img.onload = img.onerror = resolve;
-          }))
-      );
-    });
-
-    console.log('📄 Generating PDF...');
-    const pdfBuffer = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-      margin: {
-        top: '20px',
-        bottom: '20px',
-        left: '20px',
-        right: '20px'
-      },
-      timeout: 30000,
-    });
-
-    console.log(`✅ PDF generated (${pdfBuffer.length} bytes)`);
-
-    await browser.close();
-    browser = null;
-
-    // Cloudinary Upload
-    console.log('📤 Uploading to Cloudinary...');
-    const result = await new Promise((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          folder: "resume",
-          resource_type: "auto",
-          public_id: `resume-${Date.now()}`,
-          format: "pdf",
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      );
-      uploadStream.end(pdfBuffer);
-    });
-
-    console.log('✅ PDF uploaded:', result.secure_url);
-    return result.secure_url;
-
-  } catch (error) {
-    if (browser) {
-      try { await browser.close(); } catch (e) {}
-    }
-    console.error('❌ PDF GENERATION ERROR:', error);
-    throw new Error(`PDF generation failed: ${error.message}`);
-  }
-};
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
