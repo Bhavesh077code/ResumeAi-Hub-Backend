@@ -336,158 +336,75 @@ export const generatePDF = async (html) => {
 
 
 
+
+
 // utils/pdfGenerator.js
-import puppeteer from 'puppeteer';
+import pdf from 'html-pdf';
 import cloudinary from "../config/cloudinary.js";
-import fs from 'fs';
 
-export const generatePDF = async (html) => {
-  let browser = null;
+export const generatePDF = (html) => {
+  return new Promise((resolve, reject) => {
+    console.log('📄 Generating PDF with html-pdf...');
 
-  try {
-    console.log('🔄 Starting PDF generation with Puppeteer...');
-    
-    // Check if running on Render
-    const isRender = process.env.RENDER === 'true' || process.env.NODE_ENV === 'production';
-    
-    console.log(`Environment: ${isRender ? 'PRODUCTION' : 'DEVELOPMENT'}`);
+    // Clean HTML - Remove scripts and unsafe content
+    const cleanHtml = html
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/on\w+="[^"]*"/g, '')
+      .replace(/on\w+='[^']*'/g, '');
 
-    // Find Chrome path
-    let executablePath = null;
-    const possiblePaths = [
-      '/usr/bin/google-chrome-stable',
-      '/usr/bin/chromium-browser',
-      '/usr/bin/chromium',
-      '/opt/google/chrome/chrome',
-      '/usr/bin/google-chrome',
-    ];
-
-    if (isRender) {
-      for (const path of possiblePaths) {
-        try {
-          if (fs.existsSync(path)) {
-            executablePath = path;
-            console.log(`✅ Found Chrome at: ${executablePath}`);
-            break;
-          }
-        } catch (err) {
-          console.log(`❌ Path not found: ${path}`);
+    // PDF Options - Optimized for Render
+    const options = {
+      format: 'A4',
+      border: {
+        top: '15px',
+        bottom: '15px',
+        left: '15px',
+        right: '15px'
+      },
+      quality: '100',
+      timeout: 60000,
+      phantomArgs: ['--local-to-remote-url-access=yes'],
+      childProcessOptions: {
+        env: {
+          OPENSSL_CONF: '/dev/null',
         }
       }
-    }
-
-    // Launch options
-    const launchOptions = {
-      headless: 'new',
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-accelerated-2d-canvas',
-        '--disable-gpu',
-        '--no-first-run',
-        '--no-zygote',
-        '--single-process',
-        '--disable-features=IsolateOrigins,site-per-process'
-      ],
-      timeout: 60000,
     };
 
-    // Use executable path if found
-    if (executablePath) {
-      launchOptions.executablePath = executablePath;
-    }
-
-    console.log('🚀 Launching browser...');
-    browser = await puppeteer.launch(launchOptions);
-
-    const page = await browser.newPage();
-
-    // Set viewport
-    await page.setViewport({
-      width: 1200,
-      height: 800,
-      deviceScaleFactor: 1,
-    });
-
-    // Set content with proper timeout
-    console.log('📄 Setting HTML content...');
-    await page.setContent(html, {
-      waitUntil: 'networkidle0',
-      timeout: 30000,
-    });
-
-    // Wait for fonts and images
-    await page.evaluateHandle('document.fonts.ready');
-    await page.waitForTimeout(1000); // Extra time for rendering
-
     // Generate PDF
-    console.log('📄 Generating PDF...');
-    const pdfBuffer = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-      margin: {
-        top: '20px',
-        bottom: '20px',
-        left: '20px',
-        right: '20px'
-      },
-      preferCSSPageSize: false,
-      timeout: 30000,
-    });
+    pdf.create(cleanHtml, options).toBuffer((err, buffer) => {
+      if (err) {
+        console.error('❌ PDF generation error:', err);
+        reject(new Error(`PDF generation failed: ${err.message}`));
+        return;
+      }
 
-    console.log(`✅ PDF generated (${pdfBuffer.length} bytes)`);
+      console.log(`✅ PDF generated (${buffer.length} bytes)`);
+      console.log('📤 Uploading to Cloudinary...');
 
-    // Close browser
-    await browser.close();
-    browser = null;
-
-    // Upload to Cloudinary
-    console.log('📤 Uploading to Cloudinary...');
-    const result = await new Promise((resolve, reject) => {
+      // Upload to Cloudinary
       const uploadStream = cloudinary.uploader.upload_stream(
         {
-          folder: 'resume',
-          resource_type: 'auto',
+          folder: "resume",
+          resource_type: "auto",
           public_id: `resume-${Date.now()}`,
-          format: 'pdf',
+          format: "pdf",
         },
         (error, result) => {
           if (error) {
             console.error('❌ Cloudinary upload error:', error);
-            reject(error);
+            reject(new Error(`Cloudinary upload failed: ${error.message}`));
           } else {
-            console.log('✅ Cloudinary upload success');
-            resolve(result);
+            console.log('✅ PDF uploaded:', result.secure_url);
+            resolve(result.secure_url);
           }
         }
       );
 
-      uploadStream.end(pdfBuffer);
+      uploadStream.end(buffer);
     });
-
-    console.log('✅ PDF uploaded to Cloudinary:', result.secure_url);
-    return result.secure_url;
-
-  } catch (error) {
-    console.error('❌ PDF GENERATION ERROR:', error);
-    console.error('Error details:', error.message);
-    console.error('Stack trace:', error.stack);
-
-    if (browser) {
-      try {
-        await browser.close();
-      } catch (closeError) {
-        console.error('Error closing browser:', closeError);
-      }
-    }
-
-    throw new Error(`PDF generation failed: ${error.message}`);
-  }
-}
-
-
-
+  });
+};
 
 
 
