@@ -100,6 +100,8 @@ export const generatePDF = async (html) => {
 
 
 
+
+
 import puppeteer from "puppeteer";
 import cloudinary from "../config/cloudinary.js";
 
@@ -120,9 +122,12 @@ export const generatePDF = async (html) => {
     const page = await browser.newPage();
 
     // A4 size at 96 DPI
+    const A4_WIDTH = 794;
+    const A4_HEIGHT = 1123;
+
     await page.setViewport({
-      width: 794,
-      height: 1123,
+      width: A4_WIDTH,
+      height: A4_HEIGHT,
       deviceScaleFactor: 1,
     });
 
@@ -163,41 +168,86 @@ export const generatePDF = async (html) => {
       );
     });
 
-    // Debug page dimensions
-    const dimensions = await page.evaluate(() => {
-      const body = document.body;
-      const html = document.documentElement;
+    // Get page dimensions
+    const getDimensions = async () => {
+      return await page.evaluate(() => {
+        const body = document.body;
+        const html = document.documentElement;
 
-      return {
-        bodyScrollHeight: body.scrollHeight,
-        bodyOffsetHeight: body.offsetHeight,
-        htmlScrollHeight: html.scrollHeight,
-        htmlOffsetHeight: html.offsetHeight,
-        clientHeight: html.clientHeight,
-      };
-    });
+        return {
+          bodyScrollHeight: body.scrollHeight,
+          bodyOffsetHeight: body.offsetHeight,
+          htmlScrollHeight: html.scrollHeight,
+          htmlOffsetHeight: html.offsetHeight,
+          clientHeight: html.clientHeight,
+        };
+      });
+    };
+
+    let dimensions = await getDimensions();
 
     console.log("PAGE DIMENSIONS:", dimensions);
 
-    const contentHeight = Math.max(
+    let contentHeight = Math.max(
       dimensions.bodyScrollHeight,
       dimensions.bodyOffsetHeight,
       dimensions.htmlScrollHeight,
       dimensions.htmlOffsetHeight
     );
 
-    // A4 height ≈ 1123px at 96 DPI
-    const A4_HEIGHT = 1123;
-
     console.log("Content height:", contentHeight);
     console.log("Allowed A4 height:", A4_HEIGHT);
 
+    // --------------------------------------------------
+    // AUTO SCALE IF CONTENT IS SLIGHTLY TOO LONG
+    // --------------------------------------------------
+
     if (contentHeight > A4_HEIGHT) {
-      console.log("Resume is too long!");
+      const scale = A4_HEIGHT / contentHeight;
+
+      console.log(
+        `Resume is too long. Applying scale: ${scale}`
+      );
+
+      await page.evaluate((scale) => {
+        document.body.style.zoom = scale;
+
+        // Prevent horizontal overflow after zoom
+        document.body.style.width = `${100 / scale}%`;
+      }, scale);
+
+      // Recalculate dimensions
+      dimensions = await getDimensions();
+
+      console.log(
+        "PAGE DIMENSIONS AFTER SCALING:",
+        dimensions
+      );
+
+      contentHeight = Math.max(
+        dimensions.bodyScrollHeight,
+        dimensions.bodyOffsetHeight,
+        dimensions.htmlScrollHeight,
+        dimensions.htmlOffsetHeight
+      );
+
+      console.log(
+        "Content height after scaling:",
+        contentHeight
+      );
+    }
+
+    // --------------------------------------------------
+    // FINAL SAFETY CHECK
+    // --------------------------------------------------
+
+    if (contentHeight > A4_HEIGHT) {
+      console.log("Resume is still too long!");
 
       throw new Error("RESUME_TOO_LONG");
     }
 
+    console.log("Resume fits A4 page.");
     console.log("Generating PDF...");
 
     const pdfBuffer = await page.pdf({
@@ -210,6 +260,7 @@ export const generatePDF = async (html) => {
         bottom: "0",
         left: "0",
       },
+      pageRanges: "1",
     });
 
     console.log(
@@ -271,19 +322,13 @@ export const generatePDF = async (html) => {
 
     if (error.message === "RESUME_TOO_LONG") {
       throw new Error(
-        "Resume exceeds one A4 page. Please reduce content."
+        "Resume content is too long to fit on one A4 page."
       );
     }
 
     throw error;
   }
 };
-
-
-
-
-
-
 
 
 

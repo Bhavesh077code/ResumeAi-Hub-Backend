@@ -16,7 +16,7 @@ async function startServer() {
 
     app.listen(PORT, "0.0.0.0", () => {
       //console.log(`🚀 Server running on http://localhost:${PORT}`);
-      //console.log(`📦 Worker PID: ${process.pid}`);
+      console.log(`📦 Worker PID: ${process.pid}`);
     });
   } catch (error) {
    // console.error("❌ Database connection failed");
