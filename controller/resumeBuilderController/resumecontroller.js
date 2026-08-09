@@ -183,7 +183,7 @@ export const createResume = async (req, res) => {
 */
 
 
-/*
+
 import { Resume } from "../../module/resumeAllModule/resumeModel.js";
 import { Template } from "../../module/resumeAllModule/templateModel.js";
 
@@ -295,10 +295,10 @@ export const createResume = async (req, res) => {
 };
 
 
-*/
 
 
 
+/*
 import { Resume } from "../../module/resumeAllModule/resumeModel.js";
 import { Template } from "../../module/resumeAllModule/templateModel.js";
 
@@ -510,10 +510,10 @@ export const createResume = async (req, res) => {
 
     let templateFunction = templateModule[template.htmlFile];
 
-    /*
+    
       Some ES modules may return default export.
       So check default also.
-    */
+    
 
     if (
       typeof templateFunction !== "function" &&
@@ -636,12 +636,6 @@ export const createResume = async (req, res) => {
     // FINAL ERROR HANDLER
     // =====================================================
 
-  console.error("=================================");
-  console.error("CREATE RESUME ERROR");
-  console.error("MESSAGE:", error.message);
-  console.error("NAME:", error.name);
-  console.error("STACK:", error.stack);
-  console.error("=================================");
 
     console.error("CREATE RESUME ERROR:", error);
 
@@ -653,6 +647,7 @@ export const createResume = async (req, res) => {
   }
 };
 
+*/
 
 /*
 import { Resume } from "../../module/resumeallmodule/resumeModel.js";
