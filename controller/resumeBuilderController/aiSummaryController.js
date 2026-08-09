@@ -10,7 +10,7 @@
 
 
 import { Resume } from "../../module/resumeAllModule/resumeModel.js"
-import { generateResponse } from "../../service/resumeAiService/aiService.js"
+import { generateResponse } from "../../service/resumeAiService/aiservice.js"
 
 export const generateProfessionalSummary = async (req, res) => {
   try {
