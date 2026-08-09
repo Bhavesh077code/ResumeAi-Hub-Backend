@@ -31,7 +31,6 @@
     "multer-storage-cloudinary": "^4.0.0",
     "openai": "^6.34.0",
     "pdfkit": "^0.18.0",
-    "puppeteer": "^25.5.0",
     "rate-limit-redis": "^5.0.0",
     "redis": "^6.1.0",
     "slugify": "^1.6.9"
