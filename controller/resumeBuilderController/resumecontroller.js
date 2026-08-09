@@ -182,6 +182,8 @@ export const createResume = async (req, res) => {
 }
 */
 
+
+/*
 import { Resume } from "../../module/resumeAllModule/resumeModel.js";
 import { Template } from "../../module/resumeAllModule/templateModel.js";
 
@@ -293,7 +295,356 @@ export const createResume = async (req, res) => {
 };
 
 
+*/
 
+
+
+import { Resume } from "../../module/resumeAllModule/resumeModel.js";
+import { Template } from "../../module/resumeAllModule/templateModel.js";
+
+import { loadTemplate } from "../../utils/templateLoader.js";
+import { generatePDF } from "../../utils/pdfGenerator.js";
+
+export const createResume = async (req, res) => {
+  try {
+    // =====================================================
+    // USER
+    // =====================================================
+
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "User authentication required",
+      });
+    }
+
+    // =====================================================
+    // REQUEST DATA
+    // =====================================================
+
+    const { title, content, templateSlug } = req.body;
+
+    // =====================================================
+    // VALIDATION
+    // =====================================================
+
+    if (!title || !templateSlug || !content) {
+      return res.status(400).json({
+        success: false,
+        message: "Title, content, templateSlug are required",
+      });
+    }
+
+    // =====================================================
+    // PARSE CONTENT SAFELY
+    // =====================================================
+
+    let parsedContent;
+
+    try {
+      if (typeof content === "string") {
+        parsedContent = JSON.parse(content);
+      } else {
+        parsedContent = content;
+      }
+    } catch (error) {
+      console.error("CONTENT JSON ERROR:", error);
+
+      return res.status(400).json({
+        success: false,
+        message: "Invalid JSON in content",
+      });
+    }
+
+    // Make sure content is an object
+    if (
+      !parsedContent ||
+      typeof parsedContent !== "object" ||
+      Array.isArray(parsedContent)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Content must be a valid object",
+      });
+    }
+
+    // =====================================================
+    // SAFE CONTENT
+    // =====================================================
+
+    const safeContent = {
+      fullName: String(parsedContent?.fullName || ""),
+      email: String(parsedContent?.email || ""),
+      phone: String(parsedContent?.phone || ""),
+      location: String(parsedContent?.location || ""),
+      summary: String(parsedContent?.summary || ""),
+
+      experience: Array.isArray(parsedContent?.experience)
+        ? parsedContent.experience
+        : [],
+
+      education: Array.isArray(parsedContent?.education)
+        ? parsedContent.education
+        : [],
+
+      project: Array.isArray(parsedContent?.project)
+        ? parsedContent.project
+        : [],
+
+      certification: Array.isArray(parsedContent?.certification)
+        ? parsedContent.certification
+        : [],
+
+      skills: Array.isArray(parsedContent?.skills)
+        ? parsedContent.skills
+        : [],
+
+      languages: Array.isArray(parsedContent?.languages)
+        ? parsedContent.languages
+        : [],
+
+      image: req.file?.path || "",
+
+      links: {
+        linkedin: String(parsedContent?.links?.linkedin || ""),
+        github: String(parsedContent?.links?.github || ""),
+        website: String(parsedContent?.links?.website || ""),
+      },
+    };
+
+    // =====================================================
+    // FIND TEMPLATE
+    // =====================================================
+
+    const template = await Template.findOne({
+      slug: templateSlug,
+      isActive: true,
+    });
+
+    if (!template) {
+      return res.status(404).json({
+        success: false,
+        message: "Template not found",
+      });
+    }
+
+    // =====================================================
+    // CHECK TEMPLATE DATA
+    // =====================================================
+
+    if (!template.category) {
+      return res.status(500).json({
+        success: false,
+        message: "Template category is missing",
+      });
+    }
+
+    if (!template.htmlFile) {
+      return res.status(500).json({
+        success: false,
+        message: "Template htmlFile is missing",
+      });
+    }
+
+    console.log("=================================");
+    console.log("TEMPLATE CATEGORY:", template.category);
+    console.log("TEMPLATE HTML FILE:", template.htmlFile);
+    console.log("=================================");
+
+    // =====================================================
+    // CREATE RESUME
+    // =====================================================
+
+    const resume = await Resume.create({
+      userId,
+      title: String(title),
+
+      templateId: template._id,
+      templateSlug: template.slug,
+
+      content: safeContent,
+    });
+
+    // =====================================================
+    // LOAD TEMPLATE SAFELY
+    // =====================================================
+
+    let templateModule;
+
+    try {
+      templateModule = await loadTemplate(
+        template.category,
+        template.htmlFile
+      );
+    } catch (error) {
+      console.error("TEMPLATE LOAD ERROR:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load resume template",
+        error: error.message,
+      });
+    }
+
+    // =====================================================
+    // CHECK TEMPLATE MODULE
+    // =====================================================
+
+    if (!templateModule) {
+      return res.status(500).json({
+        success: false,
+        message: "Template module is empty",
+      });
+    }
+
+    console.log(
+      "AVAILABLE TEMPLATE EXPORTS:",
+      Object.keys(templateModule)
+    );
+
+    // =====================================================
+    // GET TEMPLATE FUNCTION
+    // =====================================================
+
+    let templateFunction = templateModule[template.htmlFile];
+
+    /*
+      Some ES modules may return default export.
+      So check default also.
+    */
+
+    if (
+      typeof templateFunction !== "function" &&
+      typeof templateModule.default === "function"
+    ) {
+      templateFunction = templateModule.default;
+    }
+
+    // =====================================================
+    // TEMPLATE FUNCTION CHECK
+    // =====================================================
+
+    if (typeof templateFunction !== "function") {
+      return res.status(500).json({
+        success: false,
+        message: "Resume template render function not found",
+
+        template: {
+          category: template.category,
+          htmlFile: template.htmlFile,
+        },
+
+        availableExports: Object.keys(templateModule),
+      });
+    }
+
+    // =====================================================
+    // RENDER HTML
+    // =====================================================
+
+    let html;
+
+    try {
+      html = templateFunction(safeContent);
+    } catch (error) {
+      console.error("TEMPLATE RENDER ERROR:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Error while rendering resume template",
+        error: error.message,
+      });
+    }
+
+    // =====================================================
+    // CHECK GENERATED HTML
+    // =====================================================
+
+    if (!html || typeof html !== "string") {
+      return res.status(500).json({
+        success: false,
+        message: "Template did not generate valid HTML",
+      });
+    }
+
+    if (!html.trim()) {
+      return res.status(500).json({
+        success: false,
+        message: "Generated HTML is empty",
+      });
+    }
+
+    console.log("HTML GENERATED SUCCESSFULLY");
+    console.log("HTML LENGTH:", html.length);
+
+    // =====================================================
+    // GENERATE PDF
+    // =====================================================
+
+    let pdfUrl;
+
+    try {
+      pdfUrl = await generatePDF(html);
+    } catch (error) {
+      console.error("PDF GENERATION ERROR:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Error generating PDF",
+        error: error.message,
+      });
+    }
+
+    // =====================================================
+    // CHECK PDF URL
+    // =====================================================
+
+    if (!pdfUrl) {
+      return res.status(500).json({
+        success: false,
+        message: "PDF URL was not generated",
+      });
+    }
+
+    // =====================================================
+    // SAVE PDF URL
+    // =====================================================
+
+    resume.pdfUrl = pdfUrl;
+
+    await resume.save();
+
+    // =====================================================
+    // SUCCESS RESPONSE
+    // =====================================================
+
+    return res.status(201).json({
+      success: true,
+      message: "Resume created successfully",
+
+      resume: {
+        _id: resume._id,
+        title: resume.title,
+        templateSlug: resume.templateSlug,
+        pdfUrl: resume.pdfUrl,
+      },
+    });
+  } catch (error) {
+    // =====================================================
+    // FINAL ERROR HANDLER
+    // =====================================================
+
+    console.error("CREATE RESUME ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Error creating resume",
+      error: error.message,
+    });
+  }
+};
 
 
 /*
