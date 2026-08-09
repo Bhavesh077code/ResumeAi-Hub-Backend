@@ -7,6 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon app.js",
     "start": "node server.js",
+    "build": "npm install && npx puppeteer browsers install chrome",
     "postinstall": "npx puppeteer browsers install chrome"
   },
   "keywords": [],
@@ -30,7 +31,7 @@
     "multer-storage-cloudinary": "^4.0.0",
     "openai": "^6.34.0",
     "pdfkit": "^0.18.0",
-    "puppeteer": "^25.5.0",
+    "puppeteer-core": "^25.5.0",
     "rate-limit-redis": "^5.0.0",
     "redis": "^6.1.0",
     "slugify": "^1.6.9"
