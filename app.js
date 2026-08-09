@@ -14,7 +14,7 @@ const app = express();
 // =======================
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://192.168.1.69:5173"],
+    origin: [/\.vercel\.app$/],
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   }),

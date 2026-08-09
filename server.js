@@ -15,29 +15,29 @@ async function startServer() {
     await connectDB();
 
     app.listen(PORT, "0.0.0.0", () => {
-      console.log(`🚀 Server running on http://localhost:${PORT}`);
-      console.log(`📦 Worker PID: ${process.pid}`);
+      //console.log(`🚀 Server running on http://localhost:${PORT}`);
+      //console.log(`📦 Worker PID: ${process.pid}`);
     });
   } catch (error) {
-    console.error("❌ Database connection failed");
-    console.error(error);
+   // console.error("❌ Database connection failed");
+   // console.error(error);
     process.exit(1);
   }
 }
 
 if (process.env.NODE_ENV === "production") {
   if (cluster.isPrimary) {
-    console.log(`Primary Process: ${process.pid}`);
-    console.log(`Starting ${numCPUs} workers...`);
+    //console.log(`Primary Process: ${process.pid}`);
+    //console.log(`Starting ${numCPUs} workers...`);
 
     for (let i = 0; i < numCPUs; i++) {
       cluster.fork();
     }
 
     cluster.on("exit", (worker, code, signal) => {
-      console.log(
-        `Worker ${worker.process.pid} died (code: ${code}). Restarting...`
-      );
+      //console.log(
+      //  `Worker ${worker.process.pid} died (code: ${code}). Restarting...`
+     // );
 
       cluster.fork();
     });
