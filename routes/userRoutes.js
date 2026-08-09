@@ -4,14 +4,9 @@ import { registerUser } from '../controller/authController/userRegisterControlle
 import { loginUser } from '../controller/authController/userLoginController.js';
 import { loginLimiter } from '../middleware/ratelimit.js';
 import { logoutUser } from '../controller/authController/userLogoutController.js';
-//import { changePassword } from '../controller/authController/changePasswordController.js';
 import { authMiddleware } from '../middleware/authMiddleware.js';
-import { deleteAccount, getProfile, getStats, postupdateProfile,   updateSettings } from '../controller/authController/userProfileController.js';
-import { changePassword } from "../controller/authController/userProfileController.js"
+import { deleteAccount, getProfile, getStats, postupdateProfile, changePassword, updateSettings } from '../controller/authController/userProfileController.js';
 import upload from "../middleware/upload.js";
-
-
-
 
 
 
@@ -43,11 +38,6 @@ router.put("/settings", authMiddleware, updateSettings);
 // DELETE account
 router.delete("/delete", authMiddleware, deleteAccount);
 
-//gey all resum 
-//router.get("/user-resumes", authMiddleware, getUserResumes);
-
-// DELETE resume
-//router.delete("/delete/:id", authMiddleware, deleteResume);
 
 
 export default router;
