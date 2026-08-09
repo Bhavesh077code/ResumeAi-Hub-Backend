@@ -2,7 +2,7 @@
 
 import express from "express";
 
-import { createResume } from "../../controller/resumeBuilderController/resumeController.js";
+import { createResume } from "../../controller/resumeBuilderController/resumecontroller.js";
 import { getUserResumes } from "../../controller/resumeBuilderController/getResumeController.js";
 import { generateProfessionalSummary } from "../../controller/resumeBuilderController/aiSummaryController.js";
 

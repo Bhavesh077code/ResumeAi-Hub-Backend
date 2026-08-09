@@ -1,7 +1,7 @@
 
 import express from 'express';
 import { authMiddleware } from '../../middleware/authMiddleware.js';
-import { createTemplate, getTemplates } from '../../controller/resumeBuilderController/templateController.js';
+import { createTemplate, getTemplates } from '../../controller/resumeBuilderController/templatecontroller.js';
 import { generateResumePreview } from '../../controller/resumeBuilderController/ResumePreviewController.js';
 
 const router = express.Router();
