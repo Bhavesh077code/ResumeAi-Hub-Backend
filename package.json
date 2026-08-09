@@ -8,7 +8,7 @@
     "dev": "nodemon app.js",
     "start": "node server.js",
      "build": "./render-build.sh",
-      "postinstall": "./render-build.sh"
+      "postinstall": "npx puppeteer browsers install chrome"
   },
   "keywords": [],
   "author": "Bhavesh Yadav",

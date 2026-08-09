@@ -410,10 +410,11 @@ export const generatePDF = (html) => {
 */
 
 
+
+
 // utils/pdfGenerator.js
 import puppeteer from 'puppeteer';
 import cloudinary from "../config/cloudinary.js";
-import fs from 'fs';
 
 export const generatePDF = async (html) => {
   let browser;
@@ -421,36 +422,10 @@ export const generatePDF = async (html) => {
   try {
     console.log('🔄 Starting PDF generation with Puppeteer...');
     
-    // Check if running on Render
-    const isRender = process.env.RENDER === 'true' || process.env.NODE_ENV === 'production';
+    // ✅ DON'T specify executablePath - let puppeteer find its own Chrome
+    console.log('🚀 Launching browser...');
     
-    console.log(`Environment: ${isRender ? 'PRODUCTION' : 'DEVELOPMENT'}`);
-
-    // Find Chrome path
-    let executablePath = null;
-    const possiblePaths = [
-      '/usr/bin/google-chrome-stable',
-      '/usr/bin/chromium-browser',
-      '/usr/bin/chromium',
-      '/opt/google/chrome/chrome',
-    ];
-
-    if (isRender) {
-      for (const path of possiblePaths) {
-        try {
-          if (fs.existsSync(path)) {
-            executablePath = path;
-            console.log(`✅ Found Chrome at: ${executablePath}`);
-            break;
-          }
-        } catch (err) {
-          console.log(`❌ Path not found: ${path}`);
-        }
-      }
-    }
-
-    // Launch browser
-    const launchOptions = {
+    browser = await puppeteer.launch({
       headless: "new",
       args: [
         "--no-sandbox",
@@ -464,18 +439,11 @@ export const generatePDF = async (html) => {
         "--disable-features=IsolateOrigins,site-per-process"
       ],
       timeout: 60000,
-    };
-
-    if (executablePath) {
-      launchOptions.executablePath = executablePath;
-    }
-
-    console.log('🚀 Launching browser...');
-    browser = await puppeteer.launch(launchOptions);
+    });
 
     const page = await browser.newPage();
 
-    // Set viewport for proper rendering
+    // Set viewport
     await page.setViewport({
       width: 1200,
       height: 800,
@@ -503,6 +471,7 @@ export const generatePDF = async (html) => {
       );
     });
 
+    // Generate PDF
     console.log('📄 Generating PDF...');
     const pdfBuffer = await page.pdf({
       format: 'A4',
@@ -562,9 +531,6 @@ export const generatePDF = async (html) => {
     throw new Error(`PDF generation failed: ${error.message}`);
   }
 };
-
-
-
 
 
 
