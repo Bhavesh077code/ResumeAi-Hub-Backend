@@ -412,6 +412,7 @@ export const generatePDF = (html) => {
 
 
 
+
 // utils/pdfGenerator.js
 import puppeteer from 'puppeteer';
 import cloudinary from "../config/cloudinary.js";
@@ -421,11 +422,9 @@ export const generatePDF = async (html) => {
 
   try {
     console.log('🔄 Starting PDF generation with Puppeteer...');
-    
-    // ✅ DON'T specify executablePath - let puppeteer find its own Chrome
-    console.log('🚀 Launching browser...');
-    
-    browser = await puppeteer.launch({
+
+    // ✅ Chrome ka path automatically dhundho
+    const browser = await puppeteer.launch({
       headless: "new",
       args: [
         "--no-sandbox",
@@ -435,32 +434,24 @@ export const generatePDF = async (html) => {
         "--disable-gpu",
         "--no-first-run",
         "--no-zygote",
-        "--single-process",
-        "--disable-features=IsolateOrigins,site-per-process"
+        "--single-process"
       ],
       timeout: 60000,
     });
 
     const page = await browser.newPage();
 
-    // Set viewport
-    await page.setViewport({
-      width: 1200,
-      height: 800,
-      deviceScaleFactor: 1,
-    });
+    await page.setViewport({ width: 1200, height: 800, deviceScaleFactor: 1 });
 
-    // Set content
     console.log('📄 Setting HTML content...');
     await page.setContent(html, {
       waitUntil: "networkidle0",
       timeout: 30000,
     });
 
-    // Wait for fonts and images
     await page.evaluateHandle('document.fonts.ready');
-    
-    // Wait for images to load
+
+    // Images ke liye wait
     await page.evaluate(() => {
       return Promise.all(
         Array.from(document.images)
@@ -471,7 +462,6 @@ export const generatePDF = async (html) => {
       );
     });
 
-    // Generate PDF
     console.log('📄 Generating PDF...');
     const pdfBuffer = await page.pdf({
       format: 'A4',
@@ -482,7 +472,6 @@ export const generatePDF = async (html) => {
         left: '20px',
         right: '20px'
       },
-      preferCSSPageSize: false,
       timeout: 30000,
     });
 
@@ -491,7 +480,7 @@ export const generatePDF = async (html) => {
     await browser.close();
     browser = null;
 
-    // Upload to Cloudinary
+    // Cloudinary Upload
     console.log('📤 Uploading to Cloudinary...');
     const result = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
@@ -502,16 +491,10 @@ export const generatePDF = async (html) => {
           format: "pdf",
         },
         (error, result) => {
-          if (error) {
-            console.error('❌ Cloudinary upload error:', error);
-            reject(error);
-          } else {
-            console.log('✅ Cloudinary upload success');
-            resolve(result);
-          }
+          if (error) reject(error);
+          else resolve(result);
         }
       );
-
       uploadStream.end(pdfBuffer);
     });
 
@@ -520,21 +503,12 @@ export const generatePDF = async (html) => {
 
   } catch (error) {
     if (browser) {
-      try {
-        await browser.close();
-      } catch (closeError) {
-        console.error('Error closing browser:', closeError);
-      }
+      try { await browser.close(); } catch (e) {}
     }
-
     console.error('❌ PDF GENERATION ERROR:', error);
     throw new Error(`PDF generation failed: ${error.message}`);
   }
 };
-
-
-
-
 
 
 
