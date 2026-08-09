@@ -426,16 +426,6 @@ export const generatePDF = async (html) => {
     // ✅ Chrome ka path automatically dhundho
     const browser = await puppeteer.launch({
       headless: "new",
-      args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-accelerated-2d-canvas",
-        "--disable-gpu",
-        "--no-first-run",
-        "--no-zygote",
-        "--single-process"
-      ],
       timeout: 60000,
     });
 
