@@ -334,76 +334,63 @@ export const generatePDF = async (html) => {
 
 
 
+
+
 // utils/pdfGenerator.js
-import puppeteer from 'puppeteer-core';
+import puppeteer from 'puppeteer';
 import cloudinary from "../config/cloudinary.js";
 import fs from 'fs';
-import { execSync } from 'child_process';
 
 export const generatePDF = async (html) => {
-  let browser;
+  let browser = null;
 
   try {
+    console.log('🔄 Starting PDF generation with Puppeteer...');
+    
+    // Check if running on Render
     const isRender = process.env.RENDER === 'true' || process.env.NODE_ENV === 'production';
     
     console.log(`Environment: ${isRender ? 'PRODUCTION' : 'DEVELOPMENT'}`);
 
+    // Find Chrome path
     let executablePath = null;
+    const possiblePaths = [
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium-browser',
+      '/usr/bin/chromium',
+      '/opt/google/chrome/chrome',
+      '/usr/bin/google-chrome',
+    ];
 
     if (isRender) {
-      // Try to find Chrome on Render
-      const possiblePaths = [
-        '/usr/bin/google-chrome-stable',
-        '/usr/bin/chromium-browser',
-        '/usr/bin/chromium',
-        '/app/.cache/puppeteer/chrome/linux-*/chrome-linux/chrome',
-      ];
-
       for (const path of possiblePaths) {
         try {
-          // Check if file exists
-          const exists = fs.existsSync(path);
-          if (exists) {
+          if (fs.existsSync(path)) {
             executablePath = path;
-            console.log(`✅ Found Chrome at: ${path}`);
+            console.log(`✅ Found Chrome at: ${executablePath}`);
             break;
           }
-        } catch (e) {
+        } catch (err) {
           console.log(`❌ Path not found: ${path}`);
-        }
-      }
-
-      // If Chrome not found, try to find using which command
-      if (!executablePath) {
-        try {
-          const whichChrome = execSync('which google-chrome-stable || which chromium-browser || which chromium', { 
-            encoding: 'utf8',
-            stdio: ['pipe', 'pipe', 'ignore']
-          }).trim();
-          
-          if (whichChrome) {
-            executablePath = whichChrome;
-            console.log(`✅ Found Chrome via which: ${executablePath}`);
-          }
-        } catch (e) {
-          console.log('❌ Chrome not found in PATH');
         }
       }
     }
 
     // Launch options
     const launchOptions = {
-      headless: "new",
+      headless: 'new',
       args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-accelerated-2d-canvas",
-        "--disable-gpu",
-        "--no-first-run",
-        "--no-zygote",
-        "--single-process"
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-accelerated-2d-canvas',
+        '--disable-gpu',
+        '--no-first-run',
+        '--no-zygote',
+        '--single-process',
+        '--disable-features=IsolateOrigins,site-per-process'
       ],
+      timeout: 60000,
     };
 
     // Use executable path if found
@@ -411,20 +398,33 @@ export const generatePDF = async (html) => {
       launchOptions.executablePath = executablePath;
     }
 
-    console.log('🚀 Launching Puppeteer...');
+    console.log('🚀 Launching browser...');
     browser = await puppeteer.launch(launchOptions);
 
     const page = await browser.newPage();
 
+    // Set viewport
+    await page.setViewport({
+      width: 1200,
+      height: 800,
+      deviceScaleFactor: 1,
+    });
+
+    // Set content with proper timeout
+    console.log('📄 Setting HTML content...');
     await page.setContent(html, {
-      waitUntil: "networkidle0",
+      waitUntil: 'networkidle0',
       timeout: 30000,
     });
 
-    await page.evaluateHandle("document.fonts.ready");
+    // Wait for fonts and images
+    await page.evaluateHandle('document.fonts.ready');
+    await page.waitForTimeout(1000); // Extra time for rendering
 
+    // Generate PDF
+    console.log('📄 Generating PDF...');
     const pdfBuffer = await page.pdf({
-      format: "A4",
+      format: 'A4',
       printBackground: true,
       margin: {
         top: '20px',
@@ -432,25 +432,32 @@ export const generatePDF = async (html) => {
         left: '20px',
         right: '20px'
       },
+      preferCSSPageSize: false,
       timeout: 30000,
     });
 
+    console.log(`✅ PDF generated (${pdfBuffer.length} bytes)`);
+
+    // Close browser
     await browser.close();
     browser = null;
 
     // Upload to Cloudinary
+    console.log('📤 Uploading to Cloudinary...');
     const result = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
-          folder: "resume",
-          resource_type: "auto",
+          folder: 'resume',
+          resource_type: 'auto',
           public_id: `resume-${Date.now()}`,
-          format: "pdf",
+          format: 'pdf',
         },
         (error, result) => {
           if (error) {
+            console.error('❌ Cloudinary upload error:', error);
             reject(error);
           } else {
+            console.log('✅ Cloudinary upload success');
             resolve(result);
           }
         }
@@ -459,18 +466,25 @@ export const generatePDF = async (html) => {
       uploadStream.end(pdfBuffer);
     });
 
-    console.log("✅ PDF uploaded to Cloudinary:", result.secure_url);
+    console.log('✅ PDF uploaded to Cloudinary:', result.secure_url);
     return result.secure_url;
 
   } catch (error) {
+    console.error('❌ PDF GENERATION ERROR:', error);
+    console.error('Error details:', error.message);
+    console.error('Stack trace:', error.stack);
+
     if (browser) {
-      await browser.close();
+      try {
+        await browser.close();
+      } catch (closeError) {
+        console.error('Error closing browser:', closeError);
+      }
     }
 
-    console.error("❌ PDF GENERATION ERROR:", error.message);
-    throw error;
+    throw new Error(`PDF generation failed: ${error.message}`);
   }
-};
+}
 
 
 
