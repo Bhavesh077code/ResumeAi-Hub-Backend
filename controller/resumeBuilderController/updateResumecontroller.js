@@ -11,7 +11,7 @@
 // Overall, this API allows users to edit and update their existing resume information, change their selected template, and save the latest changes securely while ensuring that users can only modify their own resumes.
 
 
-import { Resume } from "../../module/resumeallmodule/resumeModel.js"
+import { Resume } from "../../module/resumeAllModule/resumeModel.js"
 import { Template } from "../../module/resumeAllModule/templateModel.js"
 
 export const updateResume = async (req, res) => {

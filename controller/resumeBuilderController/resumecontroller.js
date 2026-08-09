@@ -182,7 +182,7 @@ export const createResume = async (req, res) => {
 }
 */
 
-import { Resume } from "../../module/resumeallmodule/resumeModel.js";
+import { Resume } from "../../module/resumeAllModule/resumeModel.js";
 import { Template } from "../../module/resumeAllModule/templateModel.js";
 
 import { loadTemplate } from "../../utils/templateLoader.js";

@@ -1,6 +1,6 @@
 
 import { Feedback } from "../../module/authModule/feedBackModel.js";
-import { Resume } from "../../module/resumeallmodule/resumeModel.js";
+import { Resume } from "../../module/resumeAllModule/resumeModel.js";
 
 // ============================================================
 // 1. SUBMIT FEEDBACK

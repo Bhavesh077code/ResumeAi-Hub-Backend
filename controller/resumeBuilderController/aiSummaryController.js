@@ -9,7 +9,7 @@
 //  The main purpose of this API is to automatically create a professional, job-ready resume summary using the user's existing resume content, saving the user from having to write the summary manually.
 
 
-import { Resume } from "../../module/resumeallmodule/resumeModel.js"
+import { Resume } from "../../module/resumeAllModule/resumeModel.js"
 import { generateResponse } from "../../service/resumeAiService/aiService.js"
 
 export const generateProfessionalSummary = async (req, res) => {

@@ -5,7 +5,7 @@
 //  If any error occurs while searching for the resume, the catch block handles the error and returns a 500 Internal Server Error response with the actual error message. The main purpose of this API is to allow the application to retrieve and display the details of one particular resume, for example when a user wants to open, view, edit, preview, or manage a specific resume from their resume list.
 
 
-import { Resume } from "../../module/resumeallmodule/resumeModel.js"
+import { Resume } from "../../module/resumeAllModule/resumeModel.js"
 
 export const getResumeById = async (req, res) => {
   try {

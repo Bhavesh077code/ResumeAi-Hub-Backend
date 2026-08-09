@@ -1,8 +1,9 @@
-import { Resume } from "../../module/resumeallmodule/resumeModel.js";
+
 import { User } from "../../module/authModule/userModel.js";
 import bcrypt from "bcrypt";
 import fs from "fs";
 import path from "path";
+import { Resume } from "../../module/resumeAllModelule/resumeModel.js";
 
 // ============================================================
 // 1. GET USER PROFILE

@@ -9,7 +9,7 @@
 
 
 
-import { Resume } from "../../module/resumeallmodule/resumeModel.js"
+import { Resume } from "../../module/resumeAllModule/resumeModel.js"
 
 export const deleteResume = async (req, res) => {
   try {
