@@ -1,10 +1,13 @@
-#!/bin/bash
-echo "🚀 Installing Puppeteer with built-in Chrome..."
+#!/usr/bin/env bash
+set -e
 
-# Puppeteer install with Chrome download
-npm install puppeteer
+echo "Installing dependencies..."
+npm install
 
-# Chrome download ensure karo
+echo "Installing Chrome for Puppeteer..."
 npx puppeteer browsers install chrome
 
-echo "✅ Puppeteer installed successfully!"
+echo "Verifying Puppeteer browser..."
+node -e "import('puppeteer').then(m => console.log('Chrome path:', m.default.executablePath()))"
+
+echo "Build complete."
